@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>월간 운동 트래커 (Workout Tracker)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Inter & Noto Sans KR Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e', // Emerald primary for fitness vibe
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        },
+                        darkBg: '#0f172a', // Slate 900
+                        darkCard: '#1e293b', // Slate 800
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Glow animations */
+        .glow-green {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- LOGIN SCREEN OVERLAY -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 px-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl transition-all duration-300">
+            <!-- Brand Logo -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white text-3xl mb-4 shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-dumbbell"></i>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">DAILY FIT</h1>
+                <p class="text-slate-400 text-sm mt-1">월간 운동 트래킹 매니저</p>
+            </div>
+
+            <!-- Login Error Message Container -->
+            <div id="login-error" class="hidden mb-4 p-3 bg-red-950/50 border border-red-500/30 rounded-xl text-red-400 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>아이디 또는 비밀번호가 올바르지 않습니다.</span>
+            </div>
+
+            <!-- Login Form -->
+            <form onsubmit="handleLogin(event)" class="space-y-5">
+                <div>
+                    <label class="block text-slate-300 text-xs font-bold uppercase tracking-wider mb-2">ID (아이디)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="username" required
+                            class="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all text-sm" 
+                            placeholder="아이디를 입력하세요">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-300 text-xs font-bold uppercase tracking-wider mb-2">PASSWORD (비밀번호)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="password" required
+                            class="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all text-sm" 
+                            placeholder="••••••••">
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" 
+                        class="w-full py-3.5 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-500/15 hover:shadow-emerald-500/25 flex items-center justify-center gap-2 text-sm">
+                        <span>로그인</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="mt-6 text-center text-xs text-slate-500">
+                <p>전용 계정으로만 접속 가능한 프라이빗 서비스입니다.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN WORKOUT TRACKER APP (Hidden by default until logged in) -->
+    <div id="main-app" class="hidden flex-1 flex flex-col">
+        <!-- HEADER -->
+        <header class="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-800 px-4 py-4 sm:px-8">
+            <div class="max-w-7xl mx-auto flex items-center justify-between">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500 text-white text-lg font-bold shadow-md shadow-emerald-500/10">
+                        <i class="fa-solid fa-dumbbell"></i>
+                    </div>
+                    <div>
+                        <span class="text-lg font-extrabold text-white tracking-tight">DAILY FIT</span>
+                        <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] bg-emerald-500/15 text-emerald-400 font-bold rounded">MEMBERS ONLY</span>
+                    </div>
+                </div>
+
+                <!-- User Profile / Logout -->
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 bg-slate-800/80 py-1.5 px-3 rounded-xl border border-slate-700/50">
+                        <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                        <span class="text-xs font-semibold text-slate-200">user 님</span>
+                    </div>
+                    <button onclick="handleLogout()" 
+                        class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span class="hidden sm:inline">로그아웃</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTAINER -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:px-8 space-y-6">
+            
+            <!-- DASHBOARD HERO & STATS CARD -->
+            <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Streak Card -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center gap-4 hover:border-slate-700/80 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-fire"></i>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 text-xs font-medium">현재 연속 운동 일수</p>
+                        <h3 class="text-2xl font-black text-white mt-1"><span id="streak-days">0</span>일 연속</h3>
+                    </div>
+                </div>
+
+                <!-- This Month Completion Total -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center gap-4 hover:border-slate-700/80 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 text-xs font-medium">이번 달 운동 완료 일수</p>
+                        <h3 class="text-2xl font-black text-white mt-1"><span id="total-active-days">0</span>일 / <span id="total-days-in-month">30</span>일</h3>
+                    </div>
+                </div>
+
+                <!-- Average Achievement Rate -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center gap-4 hover:border-slate-700/80 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-slate-400 text-xs font-medium">이번 달 총 목표 달성률</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <h3 class="text-2xl font-black text-white" id="completion-rate">0%</h3>
+                            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden max-w-[80px]">
+                                <div id="completion-rate-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Workouts Today -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center gap-4 hover:border-slate-700/80 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 text-xs font-medium">오늘 완료한 운동 개수</p>
+                        <h3 class="text-2xl font-black text-white mt-1"><span id="today-completed-count">0</span> / 4개</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CALENDAR CONTROLLER & GRID -->
+            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6">
+                <!-- Calendar Header / Nav -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-alt text-emerald-500"></i>
+                            <span id="calendar-title">2026년 6월</span>
+                        </h2>
+                        <p class="text-slate-400 text-xs mt-1">날짜를 클릭해 오늘의 운동 기록을 체크하고 수정하세요.</p>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 bg-slate-800 p-1.5 rounded-xl border border-slate-700/50">
+                        <button onclick="changeMonth(-1)" class="p-2 hover:bg-slate-700 rounded-lg text-slate-300 transition-all text-sm">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button onclick="goToCurrentMonth()" class="px-3 py-1.5 hover:bg-slate-700 rounded-lg text-slate-200 text-xs font-semibold transition-all">
+                            오늘
+                        </button>
+                        <button onclick="changeMonth(1)" class="p-2 hover:bg-slate-700 rounded-lg text-slate-300 transition-all text-sm">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid Columns Legend (Days of the week) -->
+                <div class="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-400 tracking-wider">
+                    <div class="text-red-400">일</div>
+                    <div>월</div>
+                    <div>화</div>
+                    <div>수</div>
+                    <div>목</div>
+                    <div>금</div>
+                    <div class="text-blue-400">토</div>
+                </div>
+
+                <!-- Dynamic Calendar Grid Container -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-2 sm:gap-3">
+                    <!-- Javascript generated cells go here -->
+                </div>
+            </section>
+
+            <!-- EXERCISE TRACKING INDEX / INFO -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                <h3 class="text-sm font-bold text-slate-300 uppercase tracking-widest mb-4">나의 고정 운동 리스트 및 지표</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Push Up Card -->
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-800 flex items-start gap-3">
+                        <div class="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-lg">
+                            <i class="fa-solid fa-child-reaching"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-200">팔 굽혀 펴기</h4>
+                            <p class="text-xs text-slate-400 mt-1">목표: 1일 50회 수행</p>
+                            <span class="inline-block mt-2 px-2 py-0.5 text-[10px] bg-emerald-500/15 text-emerald-400 font-semibold rounded">완료제</span>
+                        </div>
+                    </div>
+
+                    <!-- Stair Climbing Card -->
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-800 flex items-start gap-3">
+                        <div class="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400 text-lg">
+                            <i class="fa-solid fa-stairs"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-200">계단 오르기</h4>
+                            <p class="text-xs text-slate-400 mt-1">목표: 일일 유산소 스펙업</p>
+                            <span class="inline-block mt-2 px-2 py-0.5 text-[10px] bg-indigo-500/15 text-indigo-400 font-semibold rounded">기록제 (층수)</span>
+                        </div>
+                    </div>
+
+                    <!-- Running 5km Card -->
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-800 flex items-start gap-3">
+                        <div class="p-2.5 rounded-lg bg-amber-500/10 text-amber-400 text-lg">
+                            <i class="fa-solid fa-person-running"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-200">러닝 5km</h4>
+                            <p class="text-xs text-slate-400 mt-1">목표: 5km 코스 완주</p>
+                            <span class="inline-block mt-2 px-2 py-0.5 text-[10px] bg-amber-500/15 text-amber-400 font-semibold rounded">기록제 (시간)</span>
+                        </div>
+                    </div>
+
+                    <!-- Squats Card -->
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-800 flex items-start gap-3">
+                        <div class="p-2.5 rounded-lg bg-rose-500/10 text-rose-400 text-lg">
+                            <i class="fa-solid fa-dumbbell"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-200">스쿼트</h4>
+                            <p class="text-xs text-slate-400 mt-1">목표: 1일 50회 수행</p>
+                            <span class="inline-block mt-2 px-2 py-0.5 text-[10px] bg-rose-500/15 text-rose-400 font-semibold rounded">완료제</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- RECORDING DIALOG MODAL -->
+    <div id="workout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-6">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-xs text-slate-400" id="modal-sub-title">운동 체크리스트</span>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2 mt-0.5">
+                        <i class="fa-regular fa-calendar-check text-emerald-500"></i>
+                        <span id="modal-date-title">2026-06-08</span>
+                    </h3>
+                </div>
+                <button onclick="closeModal()" class="p-2 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-white transition-all">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content (Forms) -->
+            <div class="space-y-4">
+                <!-- Pushup 50 reps -->
+                <div class="flex items-center justify-between p-4 bg-slate-800/40 rounded-2xl border border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-md">
+                            <i class="fa-solid fa-child-reaching"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-200">팔 굽혀 펴기 50회</h4>
+                            <p class="text-xs text-slate-400">일일 고정 횟수</p>
+                        </div>
+                    </div>
+                    <div>
+                        <input type="checkbox" id="modal-workout-pushups" 
+                            class="w-6 h-6 rounded-md accent-emerald-500 cursor-pointer text-emerald-500 bg-slate-800 border-slate-700">
+                    </div>
+                </div>
+
+                <!-- Stair Climbing -->
+                <div class="p-4 bg-slate-800/40 rounded-2xl border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-md">
+                                <i class="fa-solid fa-stairs"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">계단 오르기</h4>
+                                <p class="text-xs text-slate-400">유산소 운동 기록</p>
+                            </div>
+                        </div>
+                        <div>
+                            <input type="checkbox" id="modal-workout-stairs" onchange="toggleDetailInput('stairs')"
+                                class="w-6 h-6 rounded-md accent-indigo-500 cursor-pointer text-indigo-500 bg-slate-800 border-slate-700">
+                        </div>
+                    </div>
+                    <!-- Detailed log field -->
+                    <div id="stairs-detail-container" class="hidden">
+                        <label class="block text-slate-400 text-[11px] font-bold mb-1">층 수 또는 상세 기록</label>
+                        <input type="text" id="modal-workout-stairs-detail" placeholder="예: 15층 완료, 2회 반복 등"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 px-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Running 5km -->
+                <div class="p-4 bg-slate-800/40 rounded-2xl border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-md">
+                                <i class="fa-solid fa-person-running"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">러닝 5km</h4>
+                                <p class="text-xs text-slate-400">목표 코스 완주</p>
+                            </div>
+                        </div>
+                        <div>
+                            <input type="checkbox" id="modal-workout-running" onchange="toggleDetailInput('running')"
+                                class="w-6 h-6 rounded-md accent-amber-500 cursor-pointer text-amber-500 bg-slate-800 border-slate-700">
+                        </div>
+                    </div>
+                    <!-- Detailed log field -->
+                    <div id="running-detail-container" class="hidden">
+                        <label class="block text-slate-400 text-[11px] font-bold mb-1">수행 시간 및 페이스 기록</label>
+                        <input type="text" id="modal-workout-running-detail" placeholder="예: 25분 30초, 기분 좋은 페이스"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 px-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <!-- Squat 50 reps -->
+                <div class="flex items-center justify-between p-4 bg-slate-800/40 rounded-2xl border border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-md">
+                            <i class="fa-solid fa-dumbbell"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-200">스쿼트 50회</h4>
+                            <p class="text-xs text-slate-400">일일 고정 횟수</p>
+                        </div>
+                    </div>
+                    <div>
+                        <input type="checkbox" id="modal-workout-squats" 
+                            class="w-6 h-6 rounded-md accent-rose-500 cursor-pointer text-rose-500 bg-slate-800 border-slate-700">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Actions -->
+            <div class="flex items-center gap-3 pt-2">
+                <button onclick="closeModal()" 
+                    class="w-1/2 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition-all text-sm">
+                    취소
+                </button>
+                <button onclick="saveWorkoutRecord()" 
+                    class="w-1/2 py-3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl shadow-lg shadow-emerald-500/10 transition-all text-sm">
+                    저장하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION POPUP (Toast Alternative to alerts) -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-10 opacity-0 transition-all duration-300 bg-emerald-500 text-slate-950 px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 font-bold text-sm">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toast-message">변경 내용이 저장되었습니다.</span>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800 py-6 text-center text-slate-500 text-xs px-4">
+        <div class="max-w-7xl mx-auto space-y-1">
+            <p>© 2026 Daily Fit Workout Tracker. All rights reserved.</p>
+            <p>꾸준한 운동 기록이 미래의 변화를 만들어 냅니다.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Core State Management
+        let appState = {
+            isLoggedIn: false,
+            currentYear: new Date().getFullYear(),
+            currentMonth: new Date().getMonth(), // 0-11
+            selectedDateStr: '', // 'YYYY-MM-DD'
+            // Mock workout records keyed by dates
+            // schema: 'YYYY-MM-DD': { pushups: bool, stairs: bool, stairsDetail: string, running: bool, runningDetail: string, squats: bool }
+            records: {
+                // Pre-populate some demo data for better initial visual impression in June 2026
+                "2026-06-01": { pushups: true, stairs: true, stairsDetail: "15층", running: false, runningDetail: "", squats: true },
+                "2026-06-02": { pushups: true, stairs: false, stairsDetail: "", running: true, runningDetail: "28분 완료", squats: true },
+                "2026-06-03": { pushups: false, stairs: true, stairsDetail: "12층", running: false, runningDetail: "", squats: true },
+                "2026-06-04": { pushups: true, stairs: true, stairsDetail: "20층", running: true, runningDetail: "26분", squats: true },
+                "2026-06-05": { pushups: true, stairs: false, stairsDetail: "", running: false, runningDetail: "", squats: true },
+                "2026-06-07": { pushups: true, stairs: true, stairsDetail: "15층", running: true, runningDetail: "27분 10초", squats: true }
+            }
+        };
+
+        // Initialize state from LocalStorage if exists
+        const localSavedData = localStorage.getItem('daily_fit_workout_data');
+        if (localSavedData) {
+            try {
+                appState.records = JSON.parse(localSavedData);
+            } catch (e) {
+                console.error("Local storage load error, fall back to initial mock state", e);
+            }
+        }
+
+        // Check active login state from session storage
+        if (sessionStorage.getItem('daily_fit_logged_in') === 'true') {
+            appState.isLoggedIn = true;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            initApp();
+        }
+
+        // Authentication Handler
+        function handleLogin(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('username').value.trim();
+            const passwordInput = document.getElementById('password').value.trim();
+            const errorContainer = document.getElementById('login-error');
+
+            if (usernameInput === 'user' && passwordInput === 'userpass') {
+                appState.isLoggedIn = true;
+                sessionStorage.setItem('daily_fit_logged_in', 'true');
+                errorContainer.classList.add('hidden');
+                
+                // Animate transition out
+                const loginScreen = document.getElementById('login-screen');
+                loginScreen.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => {
+                    loginScreen.classList.add('hidden');
+                    document.getElementById('main-app').classList.remove('hidden');
+                    initApp();
+                    showToast('성공적으로 로그인되었습니다!');
+                }, 300);
+            } else {
+                errorContainer.classList.remove('hidden');
+                // Shake effect logic trigger
+                const formCard = errorContainer.parentElement.parentElement;
+                formCard.classList.add('animate-bounce');
+                setTimeout(() => {
+                    formCard.classList.remove('animate-bounce');
+                }, 500);
+            }
+        }
+
+        function handleLogout() {
+            appState.isLoggedIn = false;
+            sessionStorage.removeItem('daily_fit_logged_in');
+            const loginScreen = document.getElementById('login-screen');
+            loginScreen.classList.remove('hidden', 'opacity-0', 'scale-95');
+            document.getElementById('main-app').classList.add('hidden');
+            // Reset fields
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Main Application Initializer
+        function initApp() {
+            renderCalendar();
+            updateDashboardStats();
+        }
+
+        // Update dashboard analytic statistics card dynamically
+        function updateDashboardStats() {
+            const yearStr = appState.currentYear;
+            const monthStr = String(appState.currentMonth + 1).padStart(2, '0');
+            const prefix = `${yearStr}-${monthStr}`;
+
+            const daysInMonth = new Date(appState.currentYear, appState.currentMonth + 1, 0).getDate();
+            document.getElementById('total-days-in-month').innerText = daysInMonth;
+
+            // Gather all entries matching current month
+            let activeDays = 0;
+            let totalPossibleTasks = daysInMonth * 4; // 4 workouts a day
+            let completedTasks = 0;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = `${prefix}-${String(day).padStart(2, '0')}`;
+                const record = appState.records[dateKey];
+                
+                if (record) {
+                    let dayActive = false;
+                    if (record.pushups) { completedTasks++; dayActive = true; }
+                    if (record.stairs) { completedTasks++; dayActive = true; }
+                    if (record.running) { completedTasks++; dayActive = true; }
+                    if (record.squats) { completedTasks++; dayActive = true; }
+                    
+                    if (dayActive) {
+                        activeDays++;
+                    }
+                }
+            }
+
+            document.getElementById('total-active-days').innerText = activeDays;
+
+            // Calculate overall complete rate (tasks)
+            const rate = totalPossibleTasks > 0 ? Math.round((completedTasks / totalPossibleTasks) * 100) : 0;
+            document.getElementById('completion-rate').innerText = `${rate}%`;
+            document.getElementById('completion-rate-bar').style.width = `${rate}%`;
+
+            // Current Today's stats indicator
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const todayRecord = appState.records[todayStr];
+            let todayCount = 0;
+            if (todayRecord) {
+                if (todayRecord.pushups) todayCount++;
+                if (todayRecord.stairs) todayCount++;
+                if (todayRecord.running) todayCount++;
+                if (todayRecord.squats) todayCount++;
+            }
+            document.getElementById('today-completed-count').innerText = todayCount;
+
+            // Calculate current streak
+            calculateStreak();
+        }
+
+        // Calculate continuous streak backward from today or yesterday
+        function calculateStreak() {
+            const today = new Date();
+            let streak = 0;
+            let checkDate = new Date(today);
+
+            // Check if there is a record for checking
+            const checkDateFormat = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+            // Helper to see if any workout completed on that date
+            const hasWorkout = (dateKey) => {
+                const rec = appState.records[dateKey];
+                return rec && (rec.pushups || rec.stairs || rec.running || rec.squats);
+            };
+
+            // If today has no workout, check if yesterday had one to continue streak. Else if both don't have, streak is 0.
+            let currentDateStr = checkDateFormat(checkDate);
+            let yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            let yesterdayStr = checkDateFormat(yesterday);
+
+            if (!hasWorkout(currentDateStr) && !hasWorkout(yesterdayStr)) {
+                document.getElementById('streak-days').innerText = 0;
+                return;
+            }
+
+            // Start scanning backwards from the last active date
+            let currentCheck = hasWorkout(currentDateStr) ? checkDate : yesterday;
+            
+            while (true) {
+                let checkStr = checkDateFormat(currentCheck);
+                if (hasWorkout(checkStr)) {
+                    streak++;
+                    currentCheck.setDate(currentCheck.getDate() - 1); // step back
+                } else {
+                    break;
+                }
+            }
+
+            document.getElementById('streak-days').innerText = streak;
+        }
+
+        // Render Monthly Calendar UI
+        function renderCalendar() {
+            const calendarGrid = document.getElementById('calendar-grid');
+            calendarGrid.innerHTML = '';
+
+            // Display Title Year & Month
+            const monthNames = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"];
+            document.getElementById('calendar-title').innerText = `${appState.currentYear}년 ${monthNames[appState.currentMonth]}`;
+
+            // Get first day of the month and number of days
+            const firstDayIndex = new Date(appState.currentYear, appState.currentMonth, 1).getDay();
+            const daysInMonth = new Date(appState.currentYear, appState.currentMonth + 1, 0).getDate();
+            const prevMonthDays = new Date(appState.currentYear, appState.currentMonth, 0).getDate();
+
+            // Render Previous Month's trailing days (as greyed out)
+            for (let i = firstDayIndex - 1; i >= 0; i--) {
+                const dayNum = prevMonthDays - i;
+                const prevMonth = appState.currentMonth === 0 ? 11 : appState.currentMonth - 1;
+                const prevYear = appState.currentMonth === 0 ? appState.currentYear - 1 : appState.currentYear;
+                const dateKey = `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                
+                calendarGrid.appendChild(createCalendarCell(dayNum, dateKey, true));
+            }
+
+            // Render Current Month's active days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = `${appState.currentYear}-${String(appState.currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                calendarGrid.appendChild(createCalendarCell(day, dateKey, false));
+            }
+
+            // Render Next Month's leading days (as greyed out)
+            const totalCellsRendered = firstDayIndex + daysInMonth;
+            const remainingCells = (7 - (totalCellsRendered % 7)) % 7;
+            for (let i = 1; i <= remainingCells; i++) {
+                const nextMonth = appState.currentMonth === 11 ? 0 : appState.currentMonth + 1;
+                const nextYear = appState.currentMonth === 11 ? appState.currentYear + 1 : appState.currentYear;
+                const dateKey = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                
+                calendarGrid.appendChild(createCalendarCell(i, dateKey, true));
+            }
+        }
+
+        // Helper to construct individual grid cell structure with workout tags
+        function createCalendarCell(dayNum, dateKey, isOutsideMonth) {
+            const container = document.createElement('div');
+            
+            // Highlight today's date specially
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const isToday = dateKey === todayStr;
+
+            container.className = `min-h-[90px] sm:min-h-[110px] p-2 bg-slate-900 border border-slate-800 rounded-xl hover:bg-slate-800 hover:border-slate-700 transition-all cursor-pointer flex flex-col justify-between relative group ${isOutsideMonth ? 'opacity-40 hover:opacity-70 bg-slate-900/40' : ''} ${isToday ? 'ring-1 ring-emerald-500 bg-slate-800/80' : ''}`;
+            
+            // Tap Event
+            container.setAttribute('onclick', `openWorkoutModal('${dateKey}')`);
+
+            // Day Number label
+            const dayLabel = document.createElement('div');
+            dayLabel.className = `text-xs font-bold ${isToday ? 'text-emerald-400 bg-emerald-500/15 py-0.5 px-2 rounded-full inline-block w-fit' : 'text-slate-400'}`;
+            dayLabel.innerText = dayNum;
+            container.appendChild(dayLabel);
+
+            // Fetch records for current dateKey
+            const record = appState.records[dateKey];
+            
+            // Icon layout container
+            const iconLayout = document.createElement('div');
+            iconLayout.className = 'grid grid-cols-2 gap-1 mt-1';
+
+            // Workouts status specs
+            const workouts = [
+                { key: 'pushups', icon: 'fa-child-reaching', activeColor: 'text-emerald-400 bg-emerald-500/20 border-emerald-500/30' },
+                { key: 'stairs', icon: 'fa-stairs', activeColor: 'text-indigo-400 bg-indigo-500/20 border-indigo-500/30' },
+                { key: 'running', icon: 'fa-person-running', activeColor: 'text-amber-400 bg-amber-500/20 border-amber-500/30' },
+                { key: 'squats', icon: 'fa-dumbbell', activeColor: 'text-rose-400 bg-rose-500/20 border-rose-500/30' }
+            ];
+
+            workouts.forEach(w => {
+                const pill = document.createElement('div');
+                const isDone = record && record[w.key];
+                
+                pill.className = `flex items-center justify-center py-1 rounded-md text-[10px] border transition-all ${isDone ? w.activeColor : 'text-slate-600 bg-transparent border-transparent'}`;
+                pill.innerHTML = `<i class="fa-solid ${w.icon}"></i>`;
+                
+                // Add tiny tooltip text on hover (on desktop)
+                if (isDone && w.key === 'stairs' && record.stairsDetail) {
+                    pill.setAttribute('title', record.stairsDetail);
+                } else if (isDone && w.key === 'running' && record.runningDetail) {
+                    pill.setAttribute('title', record.runningDetail);
+                }
+
+                iconLayout.appendChild(pill);
+            });
+
+            container.appendChild(iconLayout);
+
+            return container;
+        }
+
+        // Monthly control navigation
+        function changeMonth(direction) {
+            appState.currentMonth += direction;
+            if (appState.currentMonth > 11) {
+                appState.currentMonth = 0;
+                appState.currentYear += 1;
+            } else if (appState.currentMonth < 0) {
+                appState.currentMonth = 11;
+                appState.currentYear -= 1;
+            }
+            renderCalendar();
+            updateDashboardStats();
+        }
+
+        function goToCurrentMonth() {
+            const today = new Date();
+            appState.currentYear = today.getFullYear();
+            appState.currentMonth = today.getMonth();
+            renderCalendar();
+            updateDashboardStats();
+        }
+
+        // Open daily tracking editing modal
+        function openWorkoutModal(dateStr) {
+            appState.selectedDateStr = dateStr;
+            const record = appState.records[dateStr] || { pushups: false, stairs: false, stairsDetail: '', running: false, runningDetail: '', squats: false };
+
+            // Set Title text
+            const [y, m, d] = dateStr.split('-');
+            document.getElementById('modal-date-title').innerText = `${y}년 ${parseInt(m)}월 ${parseInt(d)}일 기록`;
+            
+            // Set Checkboxes states
+            document.getElementById('modal-workout-pushups').checked = !!record.pushups;
+            document.getElementById('modal-workout-stairs').checked = !!record.stairs;
+            document.getElementById('modal-workout-running').checked = !!record.running;
+            document.getElementById('modal-workout-squats').checked = !!record.squats;
+
+            // Set text values
+            document.getElementById('modal-workout-stairs-detail').value = record.stairsDetail || '';
+            document.getElementById('modal-workout-running-detail').value = record.runningDetail || '';
+
+            // Toggle visibility of details
+            toggleDetailInput('stairs');
+            toggleDetailInput('running');
+
+            // Open Modal Overlay with styling transitions
+            const modal = document.getElementById('workout-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('workout-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Interactive detailed log section toggle
+        function toggleDetailInput(type) {
+            const checkbox = document.getElementById(`modal-workout-${type}`);
+            const container = document.getElementById(`${type}-detail-container`);
+            
+            if (checkbox.checked) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // Commit and Save changes to overall state memory
+        function saveWorkoutRecord() {
+            const dateStr = appState.selectedDateStr;
+            
+            const pushupsVal = document.getElementById('modal-workout-pushups').checked;
+            const stairsVal = document.getElementById('modal-workout-stairs').checked;
+            const stairsDetailVal = document.getElementById('modal-workout-stairs-detail').value.trim();
+            const runningVal = document.getElementById('modal-workout-running').checked;
+            const runningDetailVal = document.getElementById('modal-workout-running-detail').value.trim();
+            const squatsVal = document.getElementById('modal-workout-squats').checked;
+
+            // Update app record set
+            appState.records[dateStr] = {
+                pushups: pushupsVal,
+                stairs: stairsVal,
+                stairsDetail: stairsVal ? stairsDetailVal : '',
+                running: runningVal,
+                runningDetail: runningVal ? runningDetailVal : '',
+                squats: squatsVal
+            };
+
+            // Save state to LocalStorage for persistence
+            localStorage.setItem('daily_fit_workout_data', JSON.stringify(appState.records));
+
+            // Close, re-render and inform
+            closeModal();
+            renderCalendar();
+            updateDashboardStats();
+            showToast('운동 기록이 성공적으로 업데이트되었습니다.');
+        }
+
+        // Utility notification helper
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            
+            toast.classList.remove('hidden');
+            toast.classList.remove('translate-y-10', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-10', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
